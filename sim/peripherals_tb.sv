@@ -5,7 +5,7 @@ module peripherals_tb;
     wire sclk, cs_n, mosi, online, valid, calibrated, shake, pwm;
     reg miso = 0;
     reg ready = 1;
-    reg signed [15:0] sensor_x = -145, sensor_y = 270;
+    reg signed [15:0] sensor_x = 270, sensor_y = -145;
     wire signed [11:0] sx, sy;
     wire signed [7:0] ax, ay;
 
@@ -70,7 +70,7 @@ module peripherals_tb;
 
     task automatic sample(input signed [15:0] x_value);
         @(negedge clk);
-        sensor_x = x_value;
+        sensor_y = x_value;
         @(posedge valid);
         repeat (2) @(negedge clk);
     endtask
@@ -81,12 +81,19 @@ module peripherals_tb;
         reset = 0;
         wait (calibrated);
         @(negedge clk);
-        if (sx != -145 || sy != 270 || ax != 0 || ay != 0 || initialization != 2)
+        if (sx != 270 || sy != -145 || ax != 0 || ay != 0 || initialization != 2)
             $fatal(1, "Signed SPI burst or center calibration failed");
 
         repeat (32) sample(-300);
         if (ax < 20 || ax > 40 || ay != 0 || observed_shakes != 0)
             $fatal(1, "Proportional tilt failed or held tilt registered as shake");
+        repeat (32) sample(-145);
+        // Board orientation: sensor Y controls screen X, sensor X controls screen Y.
+        sensor_x = 430;
+        repeat (32) sample(-145);
+        if (ax != 0 || ay < 20 || ay > 40)
+            $fatal(1, "Swapped Y mapping failed or leaked into X");
+        sensor_x = 270;
         repeat (32) sample(-145);
         sample(-550);
         sample(300);

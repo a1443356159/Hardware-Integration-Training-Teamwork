@@ -1,5 +1,5 @@
 module tilt_input #(
-    parameter SWAP_AXES = 0, INVERT_X = 1, INVERT_Y = 0
+    parameter SWAP_AXES = 1, INVERT_X = 1, INVERT_Y = 0
 ) (
     input wire clk, reset, enabled, recenter, online, sample_valid,
     input wire signed [11:0] sample_x, sample_y,
